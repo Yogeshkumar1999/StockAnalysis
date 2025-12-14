@@ -1,0 +1,29 @@
+# Flask and extensions
+Flask>=3.0.0
+Flask-CORS>=4.0.0
+Flask-Caching>=2.1.0
+gunicorn>=21.2.0
+
+# Data fetching
+yfinance>=0.2.36
+requests>=2.31.0
+beautifulsoup4>=4.12.2
+lxml>=5.0.0
+html5lib>=1.1
+
+# Document parsing
+PyMuPDF>=1.23.0
+
+# LLM Providers
+openai>=1.6.1
+anthropic>=0.18.0
+google-generativeai>=0.3.2
+
+# Utilities
+python-dotenv>=1.0.0
+pandas>=2.2.0
+numpy>=1.26.0
+
+# Development
+black>=23.12.1
+flake8>=6.1.0
