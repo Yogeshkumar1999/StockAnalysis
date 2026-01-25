@@ -10,6 +10,7 @@ from config import config_by_name
 from generators.report_generator import ReportGenerator
 from llm.factory import LLMFactory
 from services.ticker_resolver import TickerResolver
+from services.screener_service import ScreenerService
 from services.portfolio_service import PortfolioService
 
 # Configure logging for timing
@@ -38,6 +39,7 @@ def create_app(config_name: str = None) -> Flask:
     llm_factory = LLMFactory(app.config)
     report_generator = ReportGenerator(llm_factory, cache)
     ticker_resolver = TickerResolver()
+    screener_service = ScreenerService(llm_factory)
     portfolio_service = PortfolioService()
 
     @app.route("/api/health", methods=["GET"])
@@ -155,6 +157,31 @@ def create_app(config_name: str = None) -> Flask:
             "current_provider": app.config["LLM_PROVIDER"]
         })
 
+    @app.route("/api/screener", methods=["POST"])
+    def screen_stocks():
+        """Screen stocks using natural language query."""
+        data = request.get_json()
+        if not data or "query" not in data:
+            return jsonify({"error": "Query is required"}), 400
+
+        query = data["query"].strip()
+        provider = data.get("provider") or app.config["LLM_PROVIDER"]
+        limit = data.get("limit", 20)
+
+        app.logger.info(f"Screening stocks with query: {query}")
+
+        try:
+            results = screener_service.screen_stocks(query, provider, limit)
+            return jsonify(results)
+        except Exception as e:
+            app.logger.error(f"Screener error: {e}")
+            return jsonify({"error": "Failed to screen stocks"}), 500
+
+    @app.route("/api/screener/filters", methods=["GET"])
+    def get_screener_filters():
+        """Get available screener filters and examples."""
+        return jsonify(screener_service.get_available_filters())
+
     # Portfolio endpoints
     @app.route("/api/portfolio", methods=["GET"])
     def get_portfolio():
@@ -231,4 +258,3 @@ def create_app(config_name: str = None) -> Flask:
 if __name__ == "__main__":
     app = create_app()
     app.run(host="0.0.0.0", port=5000, debug=True)
-

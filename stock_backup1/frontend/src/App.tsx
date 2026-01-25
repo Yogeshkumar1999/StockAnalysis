@@ -6,11 +6,12 @@ import SearchBar from './components/SearchBar'
 import ReportView from './components/ReportView'
 import LoadingSpinner from './components/LoadingSpinner'
 import SettingsModal from './components/SettingsModal'
+import Screener from './components/Screener'
 import Portfolio from './components/Portfolio'
 import { useReportStore } from './store/reportStore'
-import { Settings, TrendingUp, Download, Loader2, Sparkles, Zap, Wallet, Search } from 'lucide-react'
+import { Settings, TrendingUp, Download, Loader2, Sparkles, Zap, Search, LayoutGrid, Wallet } from 'lucide-react'
 
-type TabType = 'research' | 'portfolio'
+type TabType = 'research' | 'screener' | 'portfolio'
 
 function App() {
   const [showSettings, setShowSettings] = useState(false)
@@ -101,6 +102,16 @@ function App() {
                 Research
               </button>
               <button
+                onClick={() => setActiveTab('screener')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'screener'
+                    ? 'bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-lg'
+                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                  }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+                Screener
+              </button>
+              <button
                 onClick={() => setActiveTab('portfolio')}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'portfolio'
                     ? 'bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-lg'
@@ -119,8 +130,8 @@ function App() {
               </div>
             )}
 
-            {/* Spacer for portfolio tab */}
-            {activeTab === 'portfolio' && <div className="flex-1" />}
+            {/* Spacer for other tabs */}
+            {activeTab !== 'research' && <div className="flex-1" />}
 
             {/* Actions */}
             <div className="flex items-center gap-2">
@@ -155,7 +166,15 @@ function App() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative z-10">
         <AnimatePresence mode="wait">
-          {activeTab === 'portfolio' ? (
+          {activeTab === 'screener' ? (
+            <Screener
+              key="screener"
+              onSelectStock={(ticker) => {
+                setActiveTab('research')
+                fetchReport(ticker)
+              }}
+            />
+          ) : activeTab === 'portfolio' ? (
             <Portfolio key="portfolio" />
           ) : loading ? (
             <LoadingSpinner key="loading" />
