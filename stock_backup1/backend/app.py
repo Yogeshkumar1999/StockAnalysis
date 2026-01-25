@@ -10,6 +10,7 @@ from config import config_by_name
 from generators.report_generator import ReportGenerator
 from llm.factory import LLMFactory
 from services.ticker_resolver import TickerResolver
+from services.portfolio_service import PortfolioService
 
 # Configure logging for timing
 logging.basicConfig(
@@ -37,6 +38,7 @@ def create_app(config_name: str = None) -> Flask:
     llm_factory = LLMFactory(app.config)
     report_generator = ReportGenerator(llm_factory, cache)
     ticker_resolver = TickerResolver()
+    portfolio_service = PortfolioService()
 
     @app.route("/api/health", methods=["GET"])
     def health_check():
@@ -152,6 +154,76 @@ def create_app(config_name: str = None) -> Flask:
             "message": "Settings updated",
             "current_provider": app.config["LLM_PROVIDER"]
         })
+
+    # Portfolio endpoints
+    @app.route("/api/portfolio", methods=["GET"])
+    def get_portfolio():
+        """Get all portfolio holdings with P&L."""
+        try:
+            holdings = portfolio_service.get_holdings()
+            return jsonify({"holdings": holdings})
+        except Exception as e:
+            app.logger.error(f"Portfolio error: {e}")
+            return jsonify({"error": "Failed to get portfolio"}), 500
+
+    @app.route("/api/portfolio/summary", methods=["GET"])
+    def get_portfolio_summary():
+        """Get portfolio summary with total values and XIRR."""
+        try:
+            summary = portfolio_service.get_portfolio_summary()
+            return jsonify(summary)
+        except Exception as e:
+            app.logger.error(f"Portfolio summary error: {e}")
+            return jsonify({"error": "Failed to get summary"}), 500
+
+    @app.route("/api/portfolio/holding", methods=["POST"])
+    def add_holding():
+        """Add a new holding to the portfolio."""
+        data = request.get_json()
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+
+        required = ["ticker", "quantity", "buy_price", "buy_date"]
+        for field in required:
+            if field not in data:
+                return jsonify({"error": f"{field} is required"}), 400
+
+        try:
+            holding = portfolio_service.add_holding(
+                ticker=data["ticker"],
+                quantity=float(data["quantity"]),
+                buy_price=float(data["buy_price"]),
+                buy_date=data["buy_date"]
+            )
+            return jsonify(holding), 201
+        except Exception as e:
+            app.logger.error(f"Add holding error: {e}")
+            return jsonify({"error": "Failed to add holding"}), 500
+
+    @app.route("/api/portfolio/holding/<holding_id>", methods=["DELETE"])
+    def remove_holding(holding_id: str):
+        """Remove a holding from the portfolio."""
+        if portfolio_service.remove_holding(holding_id):
+            return jsonify({"message": "Holding removed"})
+        return jsonify({"error": "Holding not found"}), 404
+
+    @app.route("/api/portfolio/holding/<holding_id>", methods=["PUT"])
+    def update_holding(holding_id: str):
+        """Update an existing holding."""
+        data = request.get_json()
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+
+        holding = portfolio_service.update_holding(
+            holding_id=holding_id,
+            quantity=data.get("quantity"),
+            buy_price=data.get("buy_price"),
+            buy_date=data.get("buy_date")
+        )
+
+        if holding:
+            return jsonify(holding)
+        return jsonify({"error": "Holding not found"}), 404
 
     return app
 
