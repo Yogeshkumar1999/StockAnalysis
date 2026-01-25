@@ -60,4 +60,29 @@ export const api = {
     const response = await apiClient.get('/api/screener/filters')
     return response.data
   },
+
+  // Portfolio endpoints
+  async getPortfolio(): Promise<{ holdings: any[] }> {
+    const response = await apiClient.get('/api/portfolio')
+    return response.data
+  },
+
+  async getPortfolioSummary(): Promise<any> {
+    const response = await apiClient.get('/api/portfolio/summary')
+    return response.data
+  },
+
+  async addHolding(input: { ticker: string; quantity: number; buy_price: number; buy_date: string }): Promise<any> {
+    const response = await apiClient.post('/api/portfolio/holding', input)
+    return response.data
+  },
+
+  async removeHolding(holdingId: string): Promise<void> {
+    await apiClient.delete(`/api/portfolio/holding/${holdingId}`)
+  },
+
+  async updateHolding(holdingId: string, updates: any): Promise<any> {
+    const response = await apiClient.put(`/api/portfolio/holding/${holdingId}`, updates)
+    return response.data
+  },
 }
