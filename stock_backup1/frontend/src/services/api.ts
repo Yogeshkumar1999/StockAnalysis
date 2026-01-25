@@ -46,4 +46,18 @@ export const api = {
     const response = await apiClient.get('/api/health')
     return response.data
   },
+
+  async screenStocks(query: string, provider: string): Promise<unknown> {
+    const response = await apiClient.post('/api/screener', {
+      query,
+      provider,
+      limit: 20,
+    })
+    return response.data
+  },
+
+  async getScreenerFilters(): Promise<unknown> {
+    const response = await apiClient.get('/api/screener/filters')
+    return response.data
+  },
 }

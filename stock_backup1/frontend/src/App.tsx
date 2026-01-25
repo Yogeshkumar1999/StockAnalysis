@@ -6,12 +6,16 @@ import SearchBar from './components/SearchBar'
 import ReportView from './components/ReportView'
 import LoadingSpinner from './components/LoadingSpinner'
 import SettingsModal from './components/SettingsModal'
+import Screener from './components/Screener'
 import { useReportStore } from './store/reportStore'
-import { Settings, TrendingUp, Download, Loader2, Sparkles, Zap } from 'lucide-react'
+import { Settings, TrendingUp, Download, Loader2, Sparkles, Zap, Search, LayoutGrid } from 'lucide-react'
+
+type TabType = 'research' | 'screener'
 
 function App() {
   const [showSettings, setShowSettings] = useState(false)
   const [downloading, setDownloading] = useState(false)
+  const [activeTab, setActiveTab] = useState<TabType>('research')
   const { report, loading, error, fetchReport } = useReportStore()
 
   const handleQuickSearch = useCallback((ticker: string) => {
@@ -22,9 +26,9 @@ function App() {
 
   const handleDownloadPDF = async () => {
     if (!report) return
-    
+
     setDownloading(true)
-    
+
     try {
       const reportElement = document.getElementById('report-content')
       if (!reportElement) return
@@ -39,7 +43,7 @@ function App() {
       const imgWidth = 210
       const pageHeight = 297
       const imgHeight = (canvas.height * imgWidth) / canvas.width
-      
+
       const pdf = new jsPDF('p', 'mm', 'a4')
       let heightLeft = imgHeight
       let position = 0
@@ -84,14 +88,43 @@ function App() {
               </div>
             </div>
 
-            {/* Search */}
-            <div className="flex-1 max-w-xl mx-8">
-              <SearchBar />
+            {/* Tab Navigation */}
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-white/5 border border-white/10">
+              <button
+                onClick={() => setActiveTab('research')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'research'
+                    ? 'bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-lg'
+                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                  }`}
+              >
+                <Search className="w-4 h-4" />
+                Research
+              </button>
+              <button
+                onClick={() => setActiveTab('screener')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${activeTab === 'screener'
+                    ? 'bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-lg'
+                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                  }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+                Screener
+              </button>
             </div>
+
+            {/* Search - only show for research tab */}
+            {activeTab === 'research' && (
+              <div className="flex-1 max-w-xl mx-8">
+                <SearchBar />
+              </div>
+            )}
+
+            {/* Spacer for screener tab */}
+            {activeTab === 'screener' && <div className="flex-1" />}
 
             {/* Actions */}
             <div className="flex items-center gap-2">
-              {report && (
+              {report && activeTab === 'research' && (
                 <motion.button
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
@@ -107,7 +140,7 @@ function App() {
                   )}
                 </motion.button>
               )}
-              
+
               <button
                 onClick={() => setShowSettings(true)}
                 className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-indigo-500/30 transition-all"
@@ -122,10 +155,18 @@ function App() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative z-10">
         <AnimatePresence mode="wait">
-          {loading ? (
+          {activeTab === 'screener' ? (
+            <Screener
+              key="screener"
+              onSelectStock={(ticker) => {
+                setActiveTab('research')
+                fetchReport(ticker)
+              }}
+            />
+          ) : loading ? (
             <LoadingSpinner key="loading" />
           ) : error ? (
-            <motion.div 
+            <motion.div
               key="error"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -148,9 +189,9 @@ function App() {
         </AnimatePresence>
       </main>
 
-      <SettingsModal 
-        isOpen={showSettings} 
-        onClose={() => setShowSettings(false)} 
+      <SettingsModal
+        isOpen={showSettings}
+        onClose={() => setShowSettings(false)}
       />
     </div>
   )
@@ -170,7 +211,7 @@ function WelcomeScreen({ onQuickSearch }: WelcomeScreenProps) {
   ]
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -182,7 +223,7 @@ function WelcomeScreen({ onQuickSearch }: WelcomeScreenProps) {
       </div>
 
       {/* Hero Icon */}
-      <motion.div 
+      <motion.div
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 100 }}
@@ -201,7 +242,7 @@ function WelcomeScreen({ onQuickSearch }: WelcomeScreenProps) {
         </div>
       </motion.div>
 
-      <motion.h2 
+      <motion.h2
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.1 }}
@@ -212,7 +253,7 @@ function WelcomeScreen({ onQuickSearch }: WelcomeScreenProps) {
         <span className="text-white">Company Research</span>
       </motion.h2>
 
-      <motion.p 
+      <motion.p
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.2 }}
@@ -222,7 +263,7 @@ function WelcomeScreen({ onQuickSearch }: WelcomeScreenProps) {
       </motion.p>
 
       {/* Quick Search Cards */}
-      <motion.div 
+      <motion.div
         initial={{ y: 20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.3 }}
@@ -254,7 +295,7 @@ function WelcomeScreen({ onQuickSearch }: WelcomeScreenProps) {
       </motion.div>
 
       {/* Features hint */}
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.8 }}

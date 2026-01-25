@@ -10,6 +10,7 @@ from config import config_by_name
 from generators.report_generator import ReportGenerator
 from llm.factory import LLMFactory
 from services.ticker_resolver import TickerResolver
+from services.screener_service import ScreenerService
 
 # Configure logging for timing
 logging.basicConfig(
@@ -37,6 +38,7 @@ def create_app(config_name: str = None) -> Flask:
     llm_factory = LLMFactory(app.config)
     report_generator = ReportGenerator(llm_factory, cache)
     ticker_resolver = TickerResolver()
+    screener_service = ScreenerService(llm_factory)
 
     @app.route("/api/health", methods=["GET"])
     def health_check():
@@ -152,6 +154,31 @@ def create_app(config_name: str = None) -> Flask:
             "message": "Settings updated",
             "current_provider": app.config["LLM_PROVIDER"]
         })
+
+    @app.route("/api/screener", methods=["POST"])
+    def screen_stocks():
+        """Screen stocks using natural language query."""
+        data = request.get_json()
+        if not data or "query" not in data:
+            return jsonify({"error": "Query is required"}), 400
+
+        query = data["query"].strip()
+        provider = data.get("provider") or app.config["LLM_PROVIDER"]
+        limit = data.get("limit", 20)
+
+        app.logger.info(f"Screening stocks with query: {query}")
+
+        try:
+            results = screener_service.screen_stocks(query, provider, limit)
+            return jsonify(results)
+        except Exception as e:
+            app.logger.error(f"Screener error: {e}")
+            return jsonify({"error": "Failed to screen stocks"}), 500
+
+    @app.route("/api/screener/filters", methods=["GET"])
+    def get_screener_filters():
+        """Get available screener filters and examples."""
+        return jsonify(screener_service.get_available_filters())
 
     return app
 
